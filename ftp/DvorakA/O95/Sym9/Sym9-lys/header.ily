@@ -122,7 +122,7 @@ cueWhile =
 trCueWhile =
 #(define-music-function
   (instrument name dir mc music)
-  (string? string? ly:dir? ly:music? ly:music?)
+  (string? string? ly:dir? ly:pitch? ly:music?)
   #{
     \transposedCueDuring $instrument #dir $mc {
       \once \override TextScript.direction = $dir
