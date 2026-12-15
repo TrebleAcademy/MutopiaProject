@@ -75,7 +75,8 @@ dt {
   font-weight: bold;
 }
 
-img.preview {
+img.preview,
+.description img {
   max-width: 100%;
   height: auto;
   background: #ffffff;

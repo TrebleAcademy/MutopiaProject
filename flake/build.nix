@@ -41,6 +41,7 @@
               [
                 ../Makefile
                 ../build-aux
+                ../collections
                 ../datafiles
                 ../doc
                 ../site
