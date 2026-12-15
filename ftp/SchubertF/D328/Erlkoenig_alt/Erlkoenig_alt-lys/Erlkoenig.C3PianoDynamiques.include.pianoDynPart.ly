@@ -30,7 +30,7 @@ pianoDynPart = {
   %35-37
   \dynamD s1\pp  s1*2
   %38-43
-  \cresDDDD s2\cr s2\!
+  s2\cresc s2\!
   s1
   s1\f
   s1-\ppAdLib
@@ -44,7 +44,7 @@ pianoDynPart = {
   \dynamD s1\mf
   s1*7
   %56-57
-  s2 \dimTextDecresc s4\decr s4\!
+  s2 s4\decresc s4\!
   s1
   %58-71
   \dynamD s1\pp
@@ -56,7 +56,7 @@ pianoDynPart = {
   s2 s2\p
   s1
   %78-80
-  \dimTextDecresc s2\decr s2\!
+  s2\decresc s2\!
   \pinceDD s2.\cr \tuplet 3/2 { s8 s8\! s8 }
   s4\decr \tuplet 3/2 { s4 s8\! } s2
   %81-84
@@ -72,14 +72,14 @@ pianoDynPart = {
   %98-102
   s1*5
   %103-105
-  \dimTextDecresc s2\decr s2\!
+  s2\decresc s2\!
   s4 s2\cr \tuplet 3/2 { s4 s8\! }
   s4\decr \tuplet 3/2 { s4 s8\! } s2
   s1*2
   %108-111
   \pinceD s4\decr \tuplet 3/2 { s4 s8\! } s2
   s1
-  \cresDDDD s2\cr s2\!
+  s2\cresc s2\!
   s1
   %112-114
   \dynamD \pinceD s2\ff\decr s4 \tuplet 3/2 { s4 s8\! }
@@ -100,7 +100,7 @@ pianoDynPart = {
   \dynamG s1\f
   s1*3
   %135-138
-  s2 \cresD s4\cr s4\!
+  s2 s4\cresc s4\!
   s1*3
   %139-140
   s2\decr \tuplet 3/2 { s4 s8\! } s4
