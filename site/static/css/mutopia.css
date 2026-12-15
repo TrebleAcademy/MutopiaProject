@@ -1,0 +1,94 @@
+/* Style of the Mutopia Project website in Modus Operandi for a light color
+   scheme and Modus Vivendi for a dark one, with the names and colors of
+   their palettes.  The theme button can set data-theme to override the
+   scheme of the browser. */
+
+:root {
+  color-scheme: light dark;
+  --bg-main: light-dark(#ffffff, #000000);
+  --bg-dim: light-dark(#f2f2f2, #1e1e1e);
+  --fg-main: light-dark(#000000, #ffffff);
+  --fg-dim: light-dark(#595959, #989898);
+  --border: light-dark(#9f9f9f, #646464);
+  --fg-link: light-dark(#3548cf, #79a8ff);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  color: var(--fg-main);
+  background: var(--bg-main);
+  font: 14px/1.43 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+a {
+  color: var(--fg-link);
+}
+
+header.site {
+  padding: 0.8em 1em;
+  background: var(--bg-dim);
+  border-bottom: 1px solid var(--border);
+}
+
+header.site a {
+  margin-right: 1.2em;
+  color: inherit;
+  text-decoration: none;
+}
+
+header.site .brand {
+  font-weight: bold;
+}
+
+#theme {
+  float: right;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+}
+
+main {
+  max-width: 60em;
+  padding: 0 1em;
+}
+
+footer.site {
+  margin-top: 3em;
+  padding: 0.5em 1em;
+  background: var(--bg-dim);
+}
+
+.meta {
+  color: var(--fg-dim);
+}
+
+dt {
+  font-weight: bold;
+}
+
+img.preview {
+  max-width: 100%;
+  height: auto;
+  background: #ffffff;
+}
+
+ul.index {
+  columns: 16em;
+}
+
+#search {
+  --pagefind-ui-primary: var(--fg-link);
+  --pagefind-ui-text: var(--fg-main);
+  --pagefind-ui-background: var(--bg-main);
+  --pagefind-ui-border: var(--border);
+  --pagefind-ui-tag: var(--bg-dim);
+}
