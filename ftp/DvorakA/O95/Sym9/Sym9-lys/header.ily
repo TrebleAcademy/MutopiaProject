@@ -55,9 +55,7 @@ stopSlurSpan = {}
 %stopSlurSpan = #(make-span-event 'SlurEvent STOP)
 
 % Page breaks for parts are in the .notes.ly files
-% Breaks for the score are in percussion.notes.ly
 partPageBreak = \tag #'part \pageBreak
-scoreBreak = \tag #'score \break
 
 inE = <<
   \tag#'part \mark "in E"
