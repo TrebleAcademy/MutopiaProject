@@ -87,19 +87,28 @@ catalog.  The published source of such a piece gets the name written
 after its @code{mutopiacomposer} line, so that it compiles without the
 catalog.
 
+Each typesetter has an entry in @file{catalog/typesetters.scm}, with the
+name that the website shows and their website, in the form that
+@file{catalog/schema.scm} describes.  The @code{maintainer} field of a
+piece names its typesetters, separated by commas, @samp{and}, or
+@samp{&}, and the website matches each to an entry by its name or one of
+its other spellings.
+
 @samp{make check} lists the pieces that did not engrave, with their logs
-in @file{build/logs/}, the pieces whose scores lack characters, and the
-composers that have no entry in @file{catalog/composers.scm}.
+in @file{build/logs/}, the pieces whose scores lack characters, the
+composers that have no entry in @file{catalog/composers.scm}, and the
+pieces that name a typesetter who has none in
+@file{catalog/typesetters.scm}.
 
 @node Website
 @section Website
 
 @samp{make site} builds the website from the metadata of the pieces and
-the composers and the collections in @file{catalog/} with
-@uref{https://dthompson.dev/projects/haunt.html, Haunt}, and indexes it
-for search with @uref{https://pagefind.app/, Pagefind}.  @samp{make
-serve} serves @file{dist/} on @url{http://localhost:8000}, and
-@samp{make install prefix=@var{dir}} copies it into @var{dir}.
+the composers, the typesetters, and the collections in @file{catalog/}
+with @uref{https://dthompson.dev/projects/haunt.html, Haunt}, and
+indexes it for search with @uref{https://pagefind.app/, Pagefind}.
+@samp{make serve} serves @file{dist/} on @url{http://localhost:8000},
+and @samp{make install prefix=@var{dir}} copies it into @var{dir}.
 @samp{make help} lists the targets and variables.
 
 The website includes this manual as one HTML page at @file{manual/},
