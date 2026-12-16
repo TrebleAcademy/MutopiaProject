@@ -100,6 +100,8 @@
           (head (meta (@ (charset "utf-8")))
                 (meta (@ (name "viewport")
                          (content "width=device-width, initial-scale=1")))
+                ;; Light or dark from the first paint, before the stylesheet
+                (meta (@ (name "color-scheme") (content "light dark")))
                 (title ,title " | Mutopia Project")
                 (link (@ (rel "stylesheet") (href ,(url "css/mutopia.css"))))
                 (script (@ (src ,(url "js/theme.js"))) "")
@@ -107,17 +109,17 @@
                          (title "Latest additions") (href ,(url "feed.xml")))))
           (body
            (header
-                   (nav (@ (aria-label "Main"))
-                        (a (@ (class "brand") (href ,site-path)) "Mutopia Project") " "
-                        (a (@ (href ,(url "composer/"))) "Composers") " "
-                        (a (@ (href ,(url "instrument/"))) "Instruments") " "
-                        (a (@ (href ,(url "style/"))) "Styles") " "
-                        (a (@ (href ,(url "collection/"))) "Collections") " "
-                        (a (@ (href ,(url "typesetter/"))) "Typesetters") " "
-                        (a (@ (href ,(url "latest/"))) "Latest") " "
-                        (a (@ (href ,(url "search/"))) "Search") " "
-                        (a (@ (href ,(url "manual/"))) "Manual") " "
-                        (button (@ (id "theme") (type "button") (hidden "")) "Theme")))
+            (nav (@ (aria-label "Main"))
+                 (a (@ (class "brand") (href ,site-path)) "Mutopia Project") " "
+                 (a (@ (href ,(url "composer/"))) "Composers") " "
+                 (a (@ (href ,(url "instrument/"))) "Instruments") " "
+                 (a (@ (href ,(url "style/"))) "Styles") " "
+                 (a (@ (href ,(url "collection/"))) "Collections") " "
+                 (a (@ (href ,(url "typesetter/"))) "Typesetters") " "
+                 (a (@ (href ,(url "latest/"))) "Latest") " "
+                 (a (@ (href ,(url "search/"))) "Search") " "
+                 (a (@ (href ,(url "manual/"))) "Manual") " "
+                 (button (@ (id "theme") (type "button") (hidden "")) "Theme")))
            (main ,@body)
            (footer (@ (class "meta"))
                    (p "Sheet music from the Mutopia Project, typeset with "
@@ -195,78 +197,82 @@
           `((article
              (@ (data-pagefind-body ""))
              ,(search-category "piece")
-             (h1 (@ (data-pagefind-meta "title")) ,title)
-             ,@(let ((subtitle (ref piece 'subtitle)))
-                 (if subtitle `((p (@ (class "subtitle")) ,subtitle)) '()))
-             (p (@ (class "by"))
-                (a (@ (href ,(composer-url (ref piece 'composer)))
+             ,(let ((heading `(h1 (@ (data-pagefind-meta "title")) ,title))
+                    (subtitle (ref piece 'subtitle)))
+                (if subtitle `(hgroup ,heading (p ,subtitle)) heading))
+             (p (a (@ (href ,(composer-url (ref piece 'composer)))
                       (data-pagefind-filter "composer"))
                    ,(composer-name (ref piece 'composer))))
              ,@(if (ref files 'preview)
-                   `((img (@ (class "preview") (src ,(file-url piece 'preview))
+                   `((img (@ (src ,(file-url piece 'preview))
                              (alt ,(string-append "First system of " title)))))
                    '())
-             (h2 (@ (data-pagefind-ignore "")) "Download")
-             (ul (@ (class "downloads") (data-pagefind-ignore ""))
-                 ,@(filter-map
-                    (lambda (kind)
-                      (and (ref files (car kind))
-                           `(li (a (@ (href ,(file-url piece (car kind)))) ,(cdr kind))
-                                (span (@ (class "meta"))
-                                      " " ,(ref (ref piece 'files) (car kind))
-                                      ", " ,(size-text (ref sizes (car kind)))))))
-                    download-labels))
-             (h2 (@ (data-pagefind-ignore "")) "Details")
-             (table ,@(detail "Opus" (ref piece 'opus))
-                 ,@(detail "Lyricist" (ref piece 'lyricist))
-                 ,@(detail "Arranger" (ref piece 'arranger))
-                 ,@(apply row "Instrument"
-                          (append-map
-                           (lambda (name)
-                             `((a (@ (href ,(instrument-url name))
-                                     (data-pagefind-filter "instrument"))
-                                  ,name)
-                               " "))
-                           (ref piece 'instruments '())))
-                 ,@(let ((style (ref piece 'style)))
-                     (if style
-                         (row "Style" `(a (@ (href ,(style-url style))
-                                             (data-pagefind-filter "style"))
-                                          ,style))
-                         '()))
-                 ,@(detail "Date of composition" (ref piece 'date))
-                 ,@(detail "Source" (ref piece 'source))
-                 ,@(detail "License" (license-name (ref piece 'license "")))
-                 ,@(let ((names (append
-                                 (map (lambda (key)
-                                        `(a (@ (href ,(typesetter-url key))
-                                               (data-pagefind-filter "typesetter"))
-                                            ,(typesetter-name key)))
-                                      (ref piece 'typesetters '()))
-                                 (ref piece 'other-typesetters '()))))
-                     (if (null? names)
-                         '()
-                         (apply row "Typeset by" (comma-separated names))))
-                 ,@(detail "Published" (ref piece 'published))
-                 ,@(detail "Mutopia ID" (and (ref piece 'id)
-                                             (number->string (ref piece 'id))))
-                 ,@(detail "LilyPond"
-                           (string-append
-                            (ref lilypond 'engraved "")
-                            (if (ref lilypond 'converted)
-                                (string-append ", converted from "
-                                               (ref lilypond 'declared ""))
-                                "")))
-                 ,@(let ((keys (ref piece 'collections '())))
-                     (if (null? keys)
-                         '()
-                         (apply row "Collection"
-                                (comma-separated
-                                 (map (lambda (key)
-                                        `(a (@ (href ,(collection-url key)))
-                                            ,(collection-title key)))
-                                      keys)))))
-                 ,@(detail "More information" (ref piece 'more-info))))))))
+             (section
+              (@ (data-pagefind-ignore ""))
+              (h2 "Download")
+              (ul ,@(filter-map
+                     (lambda (kind)
+                       (and (ref files (car kind))
+                            `(li (a (@ (href ,(file-url piece (car kind)))) ,(cdr kind))
+                                 (span (@ (class "meta"))
+                                       " " ,(ref (ref piece 'files) (car kind))
+                                       ", " ,(size-text (ref sizes (car kind)))))))
+                     download-labels)))
+             (section
+              (h2 (@ (data-pagefind-ignore "")) "Details")
+              (table ,@(detail "Opus" (ref piece 'opus))
+                     ,@(detail "Lyricist" (ref piece 'lyricist))
+                     ,@(detail "Arranger" (ref piece 'arranger))
+                     ,@(apply row "Instrument"
+                              (append-map
+                               (lambda (name)
+                                 `((a (@ (href ,(instrument-url name))
+                                         (data-pagefind-filter "instrument"))
+                                      ,name)
+                                   " "))
+                               (ref piece 'instruments '())))
+                     ,@(let ((style (ref piece 'style)))
+                         (if style
+                             (row "Style" `(a (@ (href ,(style-url style))
+                                                 (data-pagefind-filter "style"))
+                                              ,style))
+                             '()))
+                     ,@(detail "Date of composition" (ref piece 'date))
+                     ,@(detail "Source" (ref piece 'source))
+                     ,@(detail "License" (license-name (ref piece 'license "")))
+                     ,@(let ((names (append
+                                     (map (lambda (key)
+                                            `(a (@ (href ,(typesetter-url key))
+                                                   (data-pagefind-filter "typesetter"))
+                                                ,(typesetter-name key)))
+                                          (ref piece 'typesetters '()))
+                                     (ref piece 'other-typesetters '()))))
+                         (if (null? names)
+                             '()
+                             (apply row "Typeset by" (comma-separated names))))
+                     ,@(let ((published (ref piece 'published)))
+                         (if published
+                             (row "Published" `(time (@ (datetime ,published)) ,published))
+                             '()))
+                     ,@(detail "Mutopia ID" (and (ref piece 'id)
+                                                 (number->string (ref piece 'id))))
+                     ,@(detail "LilyPond"
+                               (string-append
+                                (ref lilypond 'engraved "")
+                                (if (ref lilypond 'converted)
+                                    (string-append ", converted from "
+                                                   (ref lilypond 'declared ""))
+                                    "")))
+                     ,@(let ((keys (ref piece 'collections '())))
+                         (if (null? keys)
+                             '()
+                             (apply row "Collection"
+                                    (comma-separated
+                                     (map (lambda (key)
+                                            `(a (@ (href ,(collection-url key)))
+                                                ,(collection-title key)))
+                                          keys)))))
+                     ,@(detail "More information" (ref piece 'more-info)))))))))
 
 (define (piece-pages site posts)
   (map piece-page pieces))
@@ -306,16 +312,16 @@
                                                  (string-length site-path))
                                       "index.html")
                        (label (car group))
-                       `((div (@ (data-pagefind-body ""))
-                              ,(search-category dir)
-                              ,(let ((count (format #f "pieces:~d"
-                                                    (length (cdr group)))))
-                                 `(span (@ (data-pagefind-meta ,count)
-                                           (data-pagefind-sort ,count))
-                                        ""))
-                              (h1 ,(label (car group)))
-                              ,@(intro (car group)))
-                         (ul (@ (class "pieces")) ,@(map piece-link (cdr group))))))
+                       `((header (@ (data-pagefind-body ""))
+                                 ,(search-category dir)
+                                 ,(let ((count (format #f "pieces:~d"
+                                                       (length (cdr group)))))
+                                    `(span (@ (data-pagefind-meta ,count)
+                                              (data-pagefind-sort ,count))
+                                           ""))
+                                 (h1 ,(label (car group)))
+                                 ,@(intro (car group)))
+                         (ul ,@(map piece-link (cdr group))))))
                groups))))
 
 (define (collection-title key)
@@ -336,47 +342,48 @@
               " pieces of sheet music based on editions in the public domain, "
               "typeset with LilyPond by volunteers.  Every piece is free to "
               "download, print, copy, perform, and modify.")
-           (form (@ (action ,(url "search/")) (role "search"))
-                 (label (@ (for "q")) "Search the archive") " "
-                 (input (@ (id "q") (name "q") (type "search")))
-                 (button "Search"))
-           (h2 "Latest additions")
-           (ul (@ (class "pieces")) ,@(map piece-link (newest 10)))
-           (p (a (@ (href ,(url "latest/"))) "More additions"))))
+           (search
+            (form (@ (action ,(url "search/")))
+                  (label (@ (for "q")) "Search the archive") " "
+                  (input (@ (id "q") (name "q") (type "search")))
+                  " " (button "Search")))
+           (section
+            (h2 "Latest additions")
+            (ul ,@(map piece-link (newest 10)))
+            (p (a (@ (href ,(url "latest/"))) "More additions")))))
    (page "latest/index.html" "Latest additions"
          `((h1 "Latest additions")
-           (ul (@ (class "pieces")) ,@(map piece-link (newest 50)))))
+           (ul ,@(map piece-link (newest 50)))))
    ;; Search form, which js/search.js fills in from the index of Pagefind:
    ;; a link to each category with the number of its results, and the
    ;; filters of the pieces
    (page "search/index.html" "Search"
          `((h1 "Search")
-           (form (@ (id "search-form") (action ,(url "search/")) (role "search")
-                    (data-pagefind ,(url "pagefind/pagefind.js")))
-                 (p (label (@ (for "q")) "Search for") " "
-                    (input (@ (id "q") (name "q") (type "search")))
-                    " " (button "Search"))
-                 (input (@ (type "hidden") (name "type") (value "piece")))
-                 (p (@ (id "search-categories") (class "categories") (hidden ""))
-                    "Search in: "
-                    ,@(append-map (lambda (category)
-                                    `((a (@ (href ,(url "search/"))
-                                            (data-category ,(car category)))
-                                         ,(cdr category))
-                                      " "))
-                                  categories))
-                 (p (@ (id "search-filters") (class "filters") (hidden ""))
-                    ,@(append-map (lambda (filter)
-                                    ;; Em space after each label and its
-                                    ;; menu
-                                    `((label ,(cdr filter) " "
+           (search
+            (form (@ (id "search-form") (action ,(url "search/"))
+                     (data-pagefind ,(url "pagefind/pagefind.js")))
+                  (p (label (@ (for "q")) "Search for") " "
+                     (input (@ (id "q") (name "q") (type "search")))
+                     " " (button "Search"))
+                  (input (@ (type "hidden") (name "type") (value "piece")))
+                  (p (@ (id "search-categories") (hidden ""))
+                     "Search in: "
+                     ,@(append-map (lambda (category)
+                                     `((a (@ (href ,(url "search/"))
+                                             (data-category ,(car category)))
+                                          ,(cdr category))
+                                       " "))
+                                   categories))
+                  (fieldset (@ (id "search-filters") (hidden ""))
+                            (legend "Filters")
+                            ,@(map (lambda (filter)
+                                     `(label ,(cdr filter) " "
                                              (select (@ (name ,(car filter)))
-                                                     (option (@ (value "")) "Any")))
-                                      "\u2003"))
-                                  piece-filters)))
+                                                     (option (@ (value "")) "Any"))))
+                                   piece-filters))))
            (p (@ (id "search-status") (role "status")) "")
-           (ol (@ (id "search-results") (class "results")) "")
-           (p (@ (id "search-pages")) "")
+           (ol (@ (id "search-results")) "")
+           (nav (@ (id "search-pages") (aria-label "Pages")) "")
            (noscript
             (p "The search needs JavaScript.  The pages of the "
                (a (@ (href ,(url "composer/"))) "composers") ", "
