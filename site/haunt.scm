@@ -162,8 +162,9 @@
   (or (assoc-ref license-names id) id))
 
 (define (piece-link piece)
-  `(li (a (@ (href ,(piece-url piece))) ,(ref piece 'title))
-       ,@(let ((opus (ref piece 'opus))) (if opus `(", " ,opus) '()))
+  `(li (a (@ (href ,(piece-url piece)))
+          ,(ref piece 'title)
+          ,@(let ((opus (ref piece 'opus))) (if opus `(", " ,opus) '())))
        (span (@ (class "meta"))
              " " ,(composer-name (ref piece 'composer))
              ", " ,(ref piece 'instrument ""))))
