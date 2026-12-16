@@ -1,6 +1,7 @@
 ;;; Catalog of the archive, which site/haunt.scm builds the website from:
 ;;; the metadata of every piece, as build-aux/engrave-piece.sh writes it,
-;;; joined with the composers and the collections in catalog/.
+;;; joined with the composers, the typesetters, and the collections in
+;;; catalog/.
 ;;; site/site.mk runs it from the root of the repository as
 ;;;
 ;;;   guile --no-auto-compile site/catalog.scm VERSION LIST
@@ -14,13 +15,20 @@
 ;;;   failed        Paths of the pieces that did not engrave
 ;;;   composers     Key of the composer of each piece and the name that the
 ;;;                 website shows for it
+;;;   typesetters   Key of each typesetter of a piece, with the name and the
+;;;                 website of their entry
+;;;   unknown-typesetters
+;;;                 Path of each piece whose maintainer field names someone
+;;;                 whom no typesetter matches, followed by those names
 ;;;   styles        Styles of the pieces
 ;;;   instruments   Instruments of the pieces
 ;;;   collections   Key, title, and Mutopia IDs of each collection
 ;;;   pieces        Pieces that engraved
 ;;;
 ;;; A piece takes each field from the header field mutopiaX when it has
-;;; text and from X otherwise.  Names of an instrument or a style that
+;;; text and from X otherwise, and its typesetters from the names in its
+;;; maintainer field, as catalog/schema.scm matches them to the entries of
+;;; catalog/typesetters.scm.  Names of an instrument or a style that
 ;;; differ only in case or punctuation take the spelling that most pieces
 ;;; use.  The lists are sorted, and the pieces by path.
 
@@ -35,6 +43,7 @@
 
 (primitive-load "catalog/schema.scm")
 (primitive-load "catalog/composers.scm")
+(primitive-load "catalog/typesetters.scm")
 
 ;; Value of KEY in ALIST, or #f
 (define (ref alist key)
@@ -232,7 +241,9 @@
          (text (lambda fields (any (cut header-text header <>) fields)))
          (path (ref meta 'path))
          (footer (text 'footer))
-         (published (and footer (publication footer))))
+         (published (and footer (publication footer)))
+         (maintainer (text 'maintainer))
+         (typesetters (if maintainer (maintainer-typesetters maintainer) '())))
     (filter
      cdr
      `((path . ,path)
@@ -250,7 +261,16 @@
        (date . ,(text 'date))
        (metre . ,(text 'metre 'meter))
        (arranger . ,(text 'arranger))
-       (maintainer . ,(text 'maintainer))
+       (maintainer . ,maintainer)
+       ;; Keys of the typesetters, and the names that the catalog lacks
+       (typesetters . ,(delete-duplicates
+                        (filter-map (match-lambda
+                                      ((_ . key) (and key (symbol->string key))))
+                                    typesetters)))
+       (other-typesetters . ,(delete-duplicates
+                              (filter-map (match-lambda
+                                            ((name . key) (and (not key) name)))
+                                          typesetters)))
        (maintainer-web . ,(text 'maintainerWeb))
        (more-info . ,(text 'moreInfo))
        (last-updated . ,(text 'lastupdated))
@@ -338,6 +358,16 @@
    (composers . ,(map (lambda (key)
                         (cons key (or (assoc-ref composer-names key) key)))
                       (sorted-unique (map (cut ref <> 'composer) pieces))))
+   (typesetters
+    . ,(map (lambda (key)
+              (cons key (filter (lambda (field) (memq (car field) '(name web)))
+                                (assq-ref catalog-typesetters (string->symbol key)))))
+            (sorted-unique (append-map (cut ref <> 'typesetters) pieces))))
+   (unknown-typesetters
+    . ,(filter-map (lambda (piece)
+                     (let ((names (ref piece 'other-typesetters)))
+                       (and (pair? names) (cons (ref piece 'path) names))))
+                   pieces))
    (styles . ,(sorted-unique (filter-map (cut ref <> 'style) pieces)))
    (instruments . ,(sorted-unique (append-map (cut ref <> 'instruments) pieces)))
    (collections . ,collections)

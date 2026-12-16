@@ -43,6 +43,7 @@
 
 (define pieces (ref catalog 'pieces '()))
 (define composers (ref catalog 'composers '()))
+(define typesetters (ref catalog 'typesetters '()))
 (define collections (ref catalog 'collections '()))
 
 ;;; Addresses
@@ -65,6 +66,7 @@
 (define (instrument-url name) (url "instrument" (slugify name) ""))
 (define (style-url name) (url "style" (slugify name) ""))
 (define (collection-url key) (url "collection" key ""))
+(define (typesetter-url key) (url "typesetter" key ""))
 
 (define (file-url piece kind)
   (string-append ftp-url "/" (ref piece 'path) "/" (ref (ref piece 'files) kind)))
@@ -91,6 +93,7 @@
                         (a (@ (href ,(url "instrument/"))) "Instruments") " "
                         (a (@ (href ,(url "style/"))) "Styles") " "
                         (a (@ (href ,(url "collection/"))) "Collections") " "
+                        (a (@ (href ,(url "typesetter/"))) "Typesetters") " "
                         (a (@ (href ,(url "latest/"))) "Latest") " "
                         (a (@ (href ,(url "search/"))) "Search") " "
                         (a (@ (href ,(url "manual/"))) "Manual")))
@@ -108,6 +111,15 @@
 
 (define (composer-name key)
   (or (assoc-ref composers key) key))
+
+(define (typesetter-name key)
+  (ref (assoc-ref typesetters key) 'name key))
+
+;; Names of the typesetters of a piece: those of their entries, then the
+;; names that the catalog lacks, as the maintainer field gives them
+(define (typesetter-names piece)
+  (append (map typesetter-name (ref piece 'typesetters '()))
+          (ref piece 'other-typesetters '())))
 
 (define (size-text bytes)
   (if (< bytes 1000000)
@@ -134,6 +146,12 @@
        (span (@ (class "meta"))
              " " ,(composer-name (ref piece 'composer))
              ", " ,(ref piece 'instrument ""))))
+
+;; ITEMS with a comma between each two
+(define (comma-separated items)
+  (if (null? items)
+      '()
+      (cons (car items) (append-map (lambda (item) (list ", " item)) (cdr items)))))
 
 (define (detail label value)
   (if (and value (not (equal? value "")))
@@ -191,7 +209,16 @@
                  ,@(detail "Date of composition" (ref piece 'date))
                  ,@(detail "Source" (ref piece 'source))
                  ,@(detail "License" (license-name (ref piece 'license "")))
-                 ,@(detail "Typeset by" (ref piece 'maintainer))
+                 ,@(let ((names (append
+                                 (map (lambda (key)
+                                        `(a (@ (href ,(typesetter-url key))
+                                               (data-pagefind-filter "typesetter"))
+                                            ,(typesetter-name key)))
+                                      (ref piece 'typesetters '()))
+                                 (ref piece 'other-typesetters '()))))
+                     (if (null? names)
+                         '()
+                         `((dt "Typeset by") (dd ,@(comma-separated names)))))
                  ,@(detail "Published" (ref piece 'published))
                  ,@(detail "Mutopia ID" (and (ref piece 'id)
                                              (number->string (ref piece 'id))))
@@ -231,7 +258,8 @@
           (lambda (a b) (string-ci<? (car a) (car b))))))
 
 ;; Builder of an index of the groups and of one page per group
-(define (index-pages dir heading groups label group-url)
+(define* (index-pages dir heading groups label group-url
+                      #:key (intro (const '())))
   (lambda (site posts)
     (cons (page (string-append dir "/index.html") heading
                 `((h1 ,heading)
@@ -248,6 +276,7 @@
                                       "index.html")
                        (label (car group))
                        `((h1 ,(label (car group)))
+                         ,@(intro (car group))
                          (ul (@ (class "pieces")) ,@(map piece-link (cdr group))))))
                groups))))
 
@@ -295,7 +324,10 @@
             (id ,(absolute (piece-url piece)))
             (link (@ (href ,(absolute (piece-url piece)))))
             (updated ,(string-append (ref piece 'published) "T00:00:00Z"))
-            (author (name ,(ref piece 'maintainer "Mutopia Project")))
+            (author (name ,(let ((names (typesetter-names piece)))
+                             (if (null? names)
+                                 "Mutopia Project"
+                                 (string-join names ", ")))))
             (summary ,(string-append (ref piece 'title) " by "
                                      (composer-name (ref piece 'composer))
                                      ", for " (ref piece 'instrument "")))))
@@ -338,5 +370,14 @@
             (index-pages "collection" "Collections"
                          (group-by (lambda (p) (ref p 'collections '())))
                          collection-title collection-url)
+            (index-pages "typesetter" "Typesetters"
+                         (group-by (lambda (p) (ref p 'typesetters '())))
+                         typesetter-name typesetter-url
+                         #:intro
+                         (lambda (key)
+                           (let ((web (ref (assoc-ref typesetters key) 'web)))
+                             (if web
+                                 `((p (a (@ (href ,web)) ,web)))
+                                 '()))))
             (static-directory "site/static/css" "css")
             (static-directory "site/static/js" "js")))
