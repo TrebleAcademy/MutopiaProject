@@ -225,7 +225,7 @@ clarinetFirstMov =  \relative g {
     | g4.(\trill  f16[  g)] a4.(\trill  g16[  a)]
     | b4.(\trill\cresc  a16[  b)] c4 r
     \revert Script.extra-offset
-    | r8  a,,[\!\parentF f a]  c[ f a c]
+    | r8  a,,[\!-\parenthesize \f f a]  c[ f a c]
     |  f[ a c a]  f[ c a f]
     | r  c[ a fis]  a[ c es fis]
     |  a[ c es fis]  a[ b c
