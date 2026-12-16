@@ -23,8 +23,6 @@
 }
 
 \paper {
-  % add space between composer and the first staff
-  markup-system-spacing #'padding = #4
   ragged-bottom = ##t
 }
 \layout {
@@ -32,7 +30,6 @@
     \Score
     % add space between staves in piano staff
     \override StaffGrouper #'staff-staff-spacing #'padding = #8
-    \override StaffGrouper #'staff-staff-spacing #'basic-distance = #16
     \override SpacingSpanner #'base-shortest-duration = #(ly:make-moment 1 8)
   }
 }
