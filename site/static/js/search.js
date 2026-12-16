@@ -64,7 +64,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   let everything;
   try {
     pagefind = await import(form.dataset.pagefind);
-    await pagefind.options({ excerptLength: 20 });
     everything = await pagefind.filters();
   } catch {
     status.textContent = "The search index is missing.";
@@ -85,14 +84,17 @@ window.addEventListener("DOMContentLoaded", async () => {
     ? await pagefind.search(term, { filters: filtersBut(), ...sort })
     : null;
 
-  // Links to the categories, with the number of results of each
+  // Links to the other categories, with the number of results of each,
+  // and the current category in bold
   const totals = (query ? search.totalFilters : everything).category;
   for (const link of links) {
     const key = link.dataset.category;
-    link.textContent = `${labels[key]} (${totals[key] || 0})`;
-    link.href = searchUrl(form, { q: query, type: key });
+    const text = `${labels[key]} (${totals[key] || 0})`;
     if (key === category) {
-      link.setAttribute("aria-current", "page");
+      link.replaceWith(element("strong", text));
+    } else {
+      link.textContent = text;
+      link.href = searchUrl(form, { q: query, type: key });
     }
   }
   document.getElementById("search-categories").hidden = false;
@@ -137,7 +139,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
 
   // One page of the results, as an ordered list that counts on from the
-  // pages before it
+  // pages before it, each on a line as in the lists of pieces
   const total = search.results.length;
   const pages = Math.max(1, Math.ceil(total / perPage));
   const asked = Number.parseInt(params.get("page"), 10) || 1;
@@ -163,12 +165,6 @@ window.addEventListener("DOMContentLoaded", async () => {
       : counted(Number(data.meta.pieces), "piece", "pieces");
     if (about) {
       item.append(element("span", ` ${about}`, { className: "meta" }));
-    }
-    if (category === "piece" && data.excerpt) {
-      // Pagefind escapes the text of the excerpt and marks the words found
-      const excerpt = element("div", "", { className: "meta" });
-      excerpt.innerHTML = data.excerpt;
-      item.append(excerpt);
     }
     list.append(item);
   }

@@ -1,35 +1,26 @@
-/* Style of the Mutopia Project website in Modus Operandi for a light color
-   scheme and Modus Vivendi for a dark one, with the names and colors of
-   their palettes.  The theme button can set data-theme to override the
-   scheme of the browser. */
+/* Style of the Mutopia Project website.  The page follows the color scheme
+   of the browser, light or dark, unless the theme button sets the
+   color-scheme of the root element.  Links have the blue of the Modus
+   themes, and the gray of the rules suits either scheme. */
 
 :root {
   color-scheme: light dark;
-  --bg-main: light-dark(#ffffff, #000000);
-  --bg-dim: light-dark(#f2f2f2, #1e1e1e);
-  --fg-main: light-dark(#000000, #ffffff);
-  --fg-dim: light-dark(#595959, #989898);
-  --border: light-dark(#9f9f9f, #646464);
-  --fg-link: light-dark(#3548cf, #79a8ff);
+  font: 14px/1.4 Helvetica, Arial, sans-serif;
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-}
-
+/* One column in the middle of the window */
 body {
-  margin: 0;
-  color: var(--fg-main);
-  background: var(--bg-main);
-  font: 14px/1.43 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  max-width: 70em;
+  margin: auto;
+  padding: 0.5em 1em;
 }
 
-/* Headings in a book face, as on an engraved title page, with a rule
-   under each section */
+a {
+  color: light-dark(#3548cf, #79a8ff);
+}
+
+/* Headings and the name of the site in a book face, as on an engraved
+   title page */
 h1,
 h2,
 .brand {
@@ -37,111 +28,54 @@ h2,
   font-weight: normal;
 }
 
-h1 {
-  margin: 0.4em 0;
-}
-
-h2 {
-  margin: 1em 0 0.4em;
-  border-bottom: 1px solid var(--border);
-}
-
-a {
-  color: var(--fg-link);
-}
-
-header.site {
-  padding: 0.5em 1em;
-  background: var(--bg-dim);
-  border-bottom: 1px solid var(--border);
-}
-
-header.site a {
-  margin-right: 1.2em;
-  color: inherit;
-  text-decoration: none;
-}
-
-header.site .brand {
+.brand {
   font-size: 1.5em;
 }
 
-header.site nav {
-  display: inline;
+header,
+h2 {
+  border-bottom: 1px solid #8888;
 }
 
-#theme {
-  float: right;
-  font: inherit;
+footer {
+  border-top: 1px solid #8888;
+}
+
+header a {
+  margin-right: 1em;
   color: inherit;
-  background: var(--bg-main);
-  border: 1px solid var(--border);
-}
-
-main {
-  max-width: 60em;
-  padding: 0 1em;
-}
-
-footer.site {
-  margin-top: 3em;
-  padding: 0.5em 1em;
-  background: var(--bg-dim);
-}
-
-.meta {
-  color: var(--fg-dim);
-}
-
-/* Details as a table, each term beside its description */
-dl {
-  display: grid;
-  grid-template-columns: max-content auto;
-  gap: 0 1em;
-  align-items: baseline;
-}
-
-dt {
-  font-weight: bold;
-}
-
-dd {
-  margin: 0;
-}
-
-img.preview {
-  max-width: 100%;
-  height: auto;
-  background: #ffffff;
-}
-
-ul.index {
-  columns: 16em;
-}
-
-/* Search page: the current category in bold, a filter on each line on
-   narrow screens, the results spaced apart, and the words found in bold */
-.categories a[aria-current] {
-  color: inherit;
-  font-weight: bold;
   text-decoration: none;
 }
 
-.filters label {
+.meta {
+  opacity: 0.7;
+}
+
+/* Details of a piece, each term beside its description */
+th {
+  padding-right: 1em;
+  text-align: start;
+}
+
+tbody {
+  vertical-align: baseline;
+}
+
+/* Each label of a form on one line with its control where it fits */
+label {
   display: inline-block;
-  margin-right: 1em;
 }
 
-.filters select {
-  max-width: 20em;
+/* Previews, which are transparent, and menus fit narrow screens */
+img {
+  max-width: 100%;
+  background: #fff;
 }
 
-ol.results li {
-  margin-bottom: 0.8em;
+select {
+  max-width: 100%;
 }
 
-mark {
-  color: inherit;
-  background: none;
-  font-weight: bold;
+.index {
+  columns: 16em;
 }

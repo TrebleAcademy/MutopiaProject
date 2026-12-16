@@ -2,14 +2,13 @@
 // browser until the visitor presses the button, which switches to the
 // other theme and remembers the choice.  A choice that the browser would
 // make anyway is forgotten, so that the page follows the browser again.
+// The choice is the color-scheme of the root element.
 const root = document.documentElement;
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
 const browserTheme = () => (dark.matches ? "dark" : "light");
-const currentTheme = () => root.dataset.theme || browserTheme();
+const currentTheme = () => root.style.colorScheme || browserTheme();
 
-if (localStorage.getItem("theme")) {
-  root.dataset.theme = localStorage.getItem("theme");
-}
+root.style.colorScheme = localStorage.getItem("theme") || "";
 
 window.addEventListener("DOMContentLoaded", () => {
   const button = document.getElementById("theme");
@@ -19,10 +18,10 @@ window.addEventListener("DOMContentLoaded", () => {
   button.addEventListener("click", () => {
     const next = currentTheme() === "dark" ? "light" : "dark";
     if (next === browserTheme()) {
-      delete root.dataset.theme;
+      root.style.colorScheme = "";
       localStorage.removeItem("theme");
     } else {
-      root.dataset.theme = next;
+      root.style.colorScheme = next;
       localStorage.setItem("theme", next);
     }
     label();

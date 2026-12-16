@@ -106,10 +106,9 @@
                 (link (@ (rel "alternate") (type "application/atom+xml")
                          (title "Latest additions") (href ,(url "feed.xml")))))
           (body
-           (header (@ (class "site"))
-                   (button (@ (id "theme") (type "button") (hidden "")) "Theme")
-                   (a (@ (class "brand") (href ,site-path)) "Mutopia Project")
+           (header
                    (nav (@ (aria-label "Main"))
+                        (a (@ (class "brand") (href ,site-path)) "Mutopia Project") " "
                         (a (@ (href ,(url "composer/"))) "Composers") " "
                         (a (@ (href ,(url "instrument/"))) "Instruments") " "
                         (a (@ (href ,(url "style/"))) "Styles") " "
@@ -117,9 +116,10 @@
                         (a (@ (href ,(url "typesetter/"))) "Typesetters") " "
                         (a (@ (href ,(url "latest/"))) "Latest") " "
                         (a (@ (href ,(url "search/"))) "Search") " "
-                        (a (@ (href ,(url "manual/"))) "Manual")))
+                        (a (@ (href ,(url "manual/"))) "Manual") " "
+                        (button (@ (id "theme") (type "button") (hidden "")) "Theme")))
            (main ,@body)
-           (footer (@ (class "site"))
+           (footer (@ (class "meta"))
                    (p "Sheet music from the Mutopia Project, typeset with "
                       (a (@ (href "https://lilypond.org/")) "LilyPond")
                       " by volunteers.  Free to download, with the freedom "
@@ -175,10 +175,11 @@
       '()
       (cons (car items) (append-map (lambda (item) (list ", " item)) (cdr items)))))
 
-;; Term LABEL and its description CONTENT, with spaces around them so that
-;; the excerpts of the search do not run them together
+;; Row of the table of details with the term LABEL and its description
+;; CONTENT, with spaces around them so that the search index does not run
+;; them together
 (define (row label . content)
-  `(" " (dt ,label) " " (dd ,@content)))
+  `(" " (tr (th (@ (scope "row")) ,label) " " (td ,@content))))
 
 (define (detail label value)
   (if (and value (not (equal? value "")))
@@ -216,7 +217,7 @@
                                       ", " ,(size-text (ref sizes (car kind)))))))
                     download-labels))
              (h2 (@ (data-pagefind-ignore "")) "Details")
-             (dl ,@(detail "Opus" (ref piece 'opus))
+             (table ,@(detail "Opus" (ref piece 'opus))
                  ,@(detail "Lyricist" (ref piece 'lyricist))
                  ,@(detail "Arranger" (ref piece 'arranger))
                  ,@(apply row "Instrument"
@@ -336,7 +337,7 @@
               "typeset with LilyPond by volunteers.  Every piece is free to "
               "download, print, copy, perform, and modify.")
            (form (@ (action ,(url "search/")) (role "search"))
-                 (label (@ (for "q")) "Search the archive ")
+                 (label (@ (for "q")) "Search the archive") " "
                  (input (@ (id "q") (name "q") (type "search")))
                  (button "Search"))
            (h2 "Latest additions")
@@ -352,7 +353,7 @@
          `((h1 "Search")
            (form (@ (id "search-form") (action ,(url "search/")) (role "search")
                     (data-pagefind ,(url "pagefind/pagefind.js")))
-                 (p (label (@ (for "q")) "Search for ")
+                 (p (label (@ (for "q")) "Search for") " "
                     (input (@ (id "q") (name "q") (type "search")))
                     " " (button "Search"))
                  (input (@ (type "hidden") (name "type") (value "piece")))
@@ -366,10 +367,12 @@
                                   categories))
                  (p (@ (id "search-filters") (class "filters") (hidden ""))
                     ,@(append-map (lambda (filter)
+                                    ;; Em space after each label and its
+                                    ;; menu
                                     `((label ,(cdr filter) " "
                                              (select (@ (name ,(car filter)))
                                                      (option (@ (value "")) "Any")))
-                                      " "))
+                                      "\u2003"))
                                   piece-filters)))
            (p (@ (id "search-status") (role "status")) "")
            (ol (@ (id "search-results") (class "results")) "")
