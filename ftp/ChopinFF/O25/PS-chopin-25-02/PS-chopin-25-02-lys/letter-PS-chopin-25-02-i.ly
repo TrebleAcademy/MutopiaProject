@@ -166,7 +166,6 @@ TriolenZahlOben = \override TupletBracket #'direction = #1
 TriolenZahlUnten = \override TupletBracket #'direction = #-1
 KlammerWeg = \override TupletBracket #'bracket-visibility = ##f
 TriolenZahlWeg = \override TupletNumber #'transparent = ##t
-TriolenZahl = \override TupletNumber #'transparent = ##f
 %
 HalbeSpanner = \set tupletSpannerDuration = #(ly:make-moment 1 2)
 ViertelSpanner = \set tupletSpannerDuration = #(ly:make-moment 1 4)
@@ -461,7 +460,6 @@ rechts = \relative c'{
     -4%F
     g%N
     % _______________ % Takt  1 __ >
-    \TriolenZahlWeg
     c,%N
     -1%F
     des%N
@@ -1496,7 +1494,6 @@ rechts = \relative c'{
     -4%F
     g%N
     % _______________ % Takt 51 __ >
-    \TriolenZahlWeg
     c,%N
     -1%F
     des%N
@@ -2353,7 +2350,6 @@ links = \relative c{
     )
     % _______________ % Takt  7 __ >
     \override TupletNumber #'avoid-slur = #'outside
-    \TriolenZahlWeg
     #(Bogen 0 -.3 #f)
     f%N
     (
@@ -2992,7 +2988,6 @@ links = \relative c{
     b%N
     )
     % _______________ % Takt 57 __ >
-    \TriolenZahlWeg
     f%N
     (
     f'%N
