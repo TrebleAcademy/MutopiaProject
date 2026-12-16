@@ -162,8 +162,6 @@ global = {
 %%%%%%%%%   Beginn des Definitionsteils   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                       %
 %
-TriolenZahlOben = \override TupletBracket #'direction = #1
-TriolenZahlUnten = \override TupletBracket #'direction = #-1
 KlammerWeg = \override TupletBracket #'bracket-visibility = ##f
 TriolenZahlWeg = \override TupletNumber #'transparent = ##t
 %
@@ -417,7 +415,7 @@ rechts = \relative c'{
   \p
   (
   % _______________ % Auftakt __ >
-  \KlammerWeg\ViertelSpanner\TriolenZahlOben
+  \KlammerWeg\ViertelSpanner
   \times 2/3 {
     \override Fingering #'avoid-slur = #'inside
     #(Text -9.5 -.6 #t)
@@ -874,7 +872,7 @@ links = \relative c{
   \once\override Voice.DynamicText #'transparent = ##t
   r4^\ppp
   % _______________ % Auftakt __ >
-  \KlammerWeg\HalbeSpanner\TriolenZahlOben
+  \KlammerWeg\HalbeSpanner
   \times 2/3 {
     \override Slur #'ratio = #'1
     #(BogenKurve 4 #f)
@@ -887,7 +885,6 @@ links = \relative c{
     #(KlammerZahl .3 -.4 #t)
     as ( as' c, )
     % _______________ % Takt  2 __ >
-    \TriolenZahlUnten
     #(Triole 0 2 #t)
     \override Slur #'ratio = #'.25
     #(BogenKurve 3 #f)
@@ -907,7 +904,6 @@ links = \relative c{
     #(Triole 0 1 #t)
     c ( as' f )
     % _______________ % Takt  4 __ >
-    \TriolenZahlOben
     \override Slur #'ratio = #'1
     #(BogenKurve 4 #f)
     #(KlammerZahl -.2 -.3 #f)
@@ -966,7 +962,7 @@ links = \relative c{
   % _______________ % Takt 18 __ >
   e) r r2
   % _______________ % Takt 19 __ >
-  \KlammerWeg\HalbeSpanner\TriolenZahlOben
+  \KlammerWeg\HalbeSpanner
   \times 2/3 {
     #(Bogen 0 -.4 #f)
     e,4 ( g' c,) b ( g' c, )
@@ -1054,7 +1050,7 @@ links = \relative c{
   % _______________ % Takt 49 __ >
   r1
   % _______________ % Takt 50 __ >
-  \KlammerWeg\HalbeSpanner\TriolenZahlOben
+  \KlammerWeg\HalbeSpanner
   \times 2/3 {
     #(Bogen 0 -.4 #f)
     e,4 ( g' c,) b ( g' c, )
