@@ -6,13 +6,10 @@
       # Programs that the Makefile at the root runs
       programs = [
         config.packages.lilypond
-        pkgs.jq
         pkgs.zip
-        # Website generator, written in Guile, which runs
-        # site/composers.scm too, and the JSON library of both.  The setup
-        # hook of guile sets GUILE_LOAD_PATH.
+        # Website generator, written in Guile, which runs site/catalog.scm
+        # too.  The setup hook of guile sets GUILE_LOAD_PATH.
         pkgs.guile
-        pkgs.guile-json
         pkgs.haunt
         # Search index of the website
         pkgs.pagefind

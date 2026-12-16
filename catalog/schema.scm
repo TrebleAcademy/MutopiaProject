@@ -1,6 +1,6 @@
 ;;; -*- coding: utf-8 -*-
 ;;; Form of the catalog of composers in composers.scm, which composers.ily
-;;; loads for the scores and site/composers.scm for the website, each
+;;; loads for the scores and site/catalog.scm for the website, each
 ;;; after this file.  Each composer form adds an entry to
 ;;; catalog-composers under its key:
 ;;;

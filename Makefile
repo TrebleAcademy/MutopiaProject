@@ -1,7 +1,7 @@
 # Build of the Mutopia Project: the engraved pieces and the website, into
-# $(DIST), ready to deploy as static files.  It needs LilyPond, jq, zip,
-# Guile with guile-json, Haunt, Pagefind, and makeinfo on the PATH, which
-# the shell of the flake provides:
+# $(DIST), ready to deploy as static files.  It needs LilyPond, zip,
+# Guile, Haunt, Pagefind, and makeinfo on the PATH, which the shell of the
+# flake provides:
 #
 #   nix develop --command make --jobs="$(nproc)"
 #

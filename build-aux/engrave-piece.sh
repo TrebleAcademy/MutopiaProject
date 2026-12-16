@@ -38,8 +38,12 @@
 # compiles without the catalog.  The piece fails when the catalog lacks
 # such a key, or when no file has such a line for it.
 #
-# It then writes the metadata of the piece as JSON to META and the messages
-# of LilyPond to LOG.  A piece whose files declare a LilyPond version of an
+# It then writes the metadata of the piece to META and the messages of
+# LilyPond to LOG.  The metadata is an association list for Guile's read,
+# with the path, name, and status of the piece, the LilyPond versions,
+# the header fields of the first score as LilyPond gives them, the files
+# and their sizes, the number of warnings, and the seconds that it took,
+# each on a line of its own.  A piece whose files declare a LilyPond version of an
 # older series is converted with convert-ly in a scratch copy first, and the
 # published source keeps the version of the repository.  When LilyPond fails,
 # META records the failure and OUTDIR is left out, and the script still
@@ -76,7 +80,7 @@ epoch=315532800
 # score
 catalog=$PWD/catalog
 
-# Header fields that the site reads.  A field mutopiaX takes the place of X.
+# Header fields that the site reads, which prefers a field mutopiaX to X
 fields=(title subtitle composer opus poet lyricist instrument style source
   license licence copyright date metre meter arranger maintainer
   maintainerEmail maintainerWeb moreInfo lastupdated footer)
@@ -85,23 +89,25 @@ mutopia_fields=(title composer opus poet lyricist instrument style source
   maintainerWeb moreInfo)
 
 # Scheme that LilyPond evaluates to write the header fields named with
-# --header as text.  It replaces output-scopes, which writes any value with
-# display, so that a markup comes out as (#<procedure ...> ...).  A string
-# is written as it is, a number in decimal, and a markup as markup->string
-# gives it for the metadata of a PDF, with each run of spaces made one.
-# Any other value is left out, such as the music meter = { \tempo 4 = 140 }
-# that LilyPond finds among the variables outside \header.  The keys that
-# catalog/composers.ily looked up go to the field catalog-composers, one
-# per line with a tab and the name, which is empty for a key that the
-# catalog lacks.
+# --header to NAME.header, as an association list of each field that has
+# a value and its text, for Guile's read.  It replaces output-scopes, which
+# writes each field to a file of its own with display, so that a markup
+# comes out as (#<procedure ...> ...).  A string is written as it is, a
+# number in decimal, and a markup as markup->string gives it for the
+# metadata of a PDF, with each run of spaces made one.  Any other value is
+# left out, such as the music meter = { \tempo 4 = 140 } that LilyPond
+# finds among the variables outside \header.  The keys that
+# catalog/composers.ily looked up go to NAME.catalog-composers, one per
+# line with a tab and the name, which is empty for a key that the catalog
+# lacks.
 header_text=$(
   cat <<'EOF'
 (module-set!
  (resolve-module '(lily)) 'output-scopes
  (lambda (scopes fields basename)
-   (define (write-field field text)
-     (call-with-output-file (format #f "~a.~a" basename field)
-       (lambda (port) (display text port))
+   (define (write-file suffix proc)
+     (call-with-output-file (format #f "~a.~a" basename suffix)
+       proc
        #:encoding "UTF-8"))
    (define (text-of value)
      (cond ((string? value) value)
@@ -114,25 +120,33 @@ header_text=$(
               (char-set-complement char-set:whitespace))
              " "))
            (else #f)))
-   (for-each
-    (lambda (field)
-      (let ((text (text-of (ly:modules-lookup scopes field #f))))
-        (if text
-            (write-field field text))))
-    fields)
+   (write-file "header"
+               (lambda (port)
+                 (write (delete #f (map (lambda (field)
+                                          (let ((text (text-of (ly:modules-lookup scopes field #f))))
+                                            (and text (cons field text))))
+                                        fields))
+                        port)))
    (let ((used (ly:parser-lookup 'catalog-composers-used)))
      (if (pair? used)
-         (write-field 'catalog-composers
-                      (string-concatenate
-                       (map (lambda (entry)
-                              (format #f "~a\t~a\n" (car entry) (or (cdr entry) "")))
-                            used)))))))
+         (write-file "catalog-composers"
+                     (lambda (port)
+                       (for-each
+                        (lambda (entry)
+                          (format port "~a\t~a\n" (car entry) (or (cdr entry) "")))
+                        used)))))))
 EOF
 )
 
 # LilyPond files of the piece, without hidden and backup files
 sources_under() {
   find "$1" -type f \( -name '*.ly' -o -name '*.ily' -o -name '*.lyi' \) ! -name '.*' | sort
+}
+
+# TEXT as a string for Guile's read
+scheme_string() {
+  local text=${1//\\/\\\\}
+  printf '"%s"' "${text//\"/\\\"}"
 }
 
 # First version that a file declares
@@ -347,12 +361,6 @@ if [[ $status == ok ]]; then
   first=${first:-$earliest}
 fi
 
-# Header field of the first score as LilyPond wrote it, or nothing
-header() {
-  local file=$work/a4/$first.$1
-  [[ -n $first && -f $file ]] && cat -- "$file"
-}
-
 # Composers that the scores took from the catalog, written into the
 # published source, with each name quoted for a LilyPond string
 names=$work/catalog-composers
@@ -412,43 +420,30 @@ if [[ $status == ok ]]; then
   fi
 fi
 
-# Metadata as JSON, with each mutopiaX field in the place of X
-args=(--arg path "$piece" --arg name "$name" --arg status "$status"
-  --arg declared "${declared//$'\n'/ }" --arg engraved "$LILYPOND_VERSION"
-  --argjson converted "$converted" --argjson seconds "$((SECONDS - start))"
-  --argjson warnings "$(grep -c 'warning:' "$log" || true)")
-for field in "${fields[@]}"; do
-  value=$(header "mutopia${field,,}" || true)
-  [[ -n $value ]] || value=$(header "$field" || true)
-  args+=(--arg "h_$field" "$value")
-done
-for file in "${files[@]}"; do
-  args+=(--arg "f_${file%%=*}" "${file#*=}")
-  args+=(--argjson "s_${file%%=*}" "$(stat --format=%s -- "$out/${file#*=}")")
-done
-jq --null-input --sort-keys "${args[@]}" '
-  def h(fields): first(fields | $ARGS.named["h_" + .] | select(. != "")) // "";
-  def nonempty: with_entries(select(.value != "" and .value != null));
-  (h("footer") | capture("Mutopia-(?<y>[0-9]{4})/(?<m>[0-9]{2})/(?<d>[0-9]{2})-(?<id>[0-9]+)") // {}) as $f
-  | {
-      path: $path, name: $name, status: $status,
-      id: ($f.id | if . then tonumber else null end),
-      published: (if $f.y then "\($f.y)-\($f.m)-\($f.d)" else null end),
-      title: h("title"), subtitle: h("subtitle"), composer: h("composer"),
-      opus: h("opus"), lyricist: h("lyricist", "poet"),
-      instrument: h("instrument"), style: h("style"), source: h("source"),
-      license: h("license", "licence", "copyright"),
-      date: h("date"), metre: h("metre", "meter"),
-      arranger: h("arranger"), maintainer: h("maintainer"),
-      maintainerEmail: h("maintainerEmail"), maintainerWeb: h("maintainerWeb"),
-      moreInfo: h("moreInfo"), lastupdated: h("lastupdated"), footer: h("footer"),
-      lilypond: {declared: $declared, engraved: $engraved, converted: $converted},
-      files: ($ARGS.named | with_entries(select(.key | startswith("f_")) | .key |= ltrimstr("f_"))),
-      sizes: ($ARGS.named | with_entries(select(.key | startswith("s_")) | .key |= ltrimstr("s_"))),
-      warnings: $warnings, seconds: $seconds
-    }
-  | nonempty
-' >"$meta.tmp"
+# Metadata, in which make check-pieces finds the status by its line
+header='()'
+if [[ -n $first && -f $work/a4/$first.header ]]; then
+  header=$(<"$work/a4/$first.header")
+fi
+{
+  printf '((path . %s)\n' "$(scheme_string "$piece")"
+  printf ' (name . %s)\n' "$(scheme_string "$name")"
+  printf ' (status . %s)\n' "$status"
+  printf ' (lilypond (declared . %s) (engraved . %s) (converted . %s))\n' \
+    "$(scheme_string "${declared//$'\n'/ }")" "$(scheme_string "$LILYPOND_VERSION")" \
+    "$([[ $converted == true ]] && printf '#t' || printf '#f')"
+  printf ' (header . %s)\n' "$header"
+  printf ' (files'
+  for file in "${files[@]}"; do
+    printf ' (%s . %s)' "${file%%=*}" "$(scheme_string "${file#*=}")"
+  done
+  printf ')\n (sizes'
+  for file in "${files[@]}"; do
+    printf ' (%s . %d)' "${file%%=*}" "$(stat --format=%s -- "$out/${file#*=}")"
+  done
+  printf ')\n (warnings . %d)\n (seconds . %d))\n' \
+    "$(grep -c 'warning:' "$log" || true)" "$((SECONDS - start))"
+} >"$meta.tmp"
 
 if [[ $status == ok ]]; then
   mkdir -p -- "$(dirname -- "$outdir")"

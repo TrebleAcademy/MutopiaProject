@@ -1,7 +1,7 @@
 # Engraving of the pieces, included by the Makefile at the root.
 #
 # Each piece P, a directory under ftp/, gives $(DIST)/ftp/P with the files
-# that the Mutopia Project publishes, and $(BUILD)/meta/P.json with its
+# that the Mutopia Project publishes, and $(BUILD)/meta/P.scm with its
 # metadata.  The metadata is the target: it depends only on the stamp that
 # build-aux/list-pieces.sh writes from the hashes of the files of the
 # piece, so a piece is engraved again exactly when its files, LilyPond, or
@@ -27,19 +27,20 @@ under := $(patsubst ftp/%,%,$(patsubst %/,%,$(PIECES_UNDER)))
 PIECES := $(filter $(under) $(addsuffix /%,$(under)),$(PIECES))
 endif
 
-PIECE_META := $(PIECES:%=$(META)/%.json)
+PIECE_META := $(PIECES:%=$(META)/%.scm)
 
-$(META)/%.json: $(STAMPS)/%.stamp
+$(META)/%.scm: $(STAMPS)/%.stamp
 	@build-aux/engrave-piece.sh $* $(DIST)/ftp/$* $@ $(LOGS)/$*.log
 
 .PHONY: pieces
 pieces: $(PIECE_META) ## Engrave the pieces into $(DIST)/ftp
 
+# engrave-piece.sh writes the status of a piece on a line of its own
 .PHONY: check-pieces
 check-pieces: $(PIECE_META) ## Fail if a piece did not engrave, listing them
 	$(file >$(BUILD)/meta.list,$^)
-	@xargs --arg-file=$(BUILD)/meta.list cat -- | \
-	  jq --raw-output 'select(.status != "ok") | .path' | sort >$(BUILD)/failed.txt
+	@xargs --arg-file=$(BUILD)/meta.list awk '$$0 == " (status . failed)" { print FILENAME; nextfile }' | \
+	  sed -e 's|^$(META)/||' -e 's|\.scm$$||' | sort >$(BUILD)/failed.txt
 	@build-aux/report-failures.sh $(BUILD)/failed.txt $(words $^) \
 	  'pieces failed, with logs in $(LOGS)'
 

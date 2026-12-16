@@ -5,7 +5,7 @@
 ;;;
 ;;; with these environment variables:
 ;;;
-;;;   CATALOG    catalog of the pieces, as JSON
+;;;   CATALOG    catalog of the pieces, as site/catalog.scm writes it
 ;;;   OUT        directory to write the site into
 ;;;   SITE_URL   address of the site, for the feed
 ;;;   SITE_PATH  path of the site under its host, ending with a slash
@@ -16,7 +16,6 @@
              (haunt html)
              (haunt site)
              (ice-9 format)
-             (json)
              (srfi srfi-1)
              (srfi srfi-26)
              (sxml simple))
@@ -33,19 +32,18 @@
 (define site-path (env "SITE_PATH" "/"))
 (define ftp-url (env "FTP_URL" (string-append site-path "ftp")))
 
-;; Catalog, in which JSON objects are association lists with string keys
-;; and arrays are vectors
+;; Catalog of the pieces, an association list
 (define catalog
-  (call-with-input-file (env "CATALOG" "build/catalog.json") json->scm))
+  (call-with-input-file (env "CATALOG" "build/catalog.scm") read))
 
-;; Value of KEY in a JSON object, or DEFAULT when it is missing or null
-(define* (ref object key #:optional (default #f))
-  (let ((value (assoc-ref object key)))
-    (if (or (not value) (eq? value 'null)) default value)))
+;; Value of KEY in ALIST, or DEFAULT when it is missing
+(define* (ref alist key #:optional (default #f))
+  (let ((pair (assq key alist)))
+    (if pair (cdr pair) default)))
 
-(define pieces (vector->list (ref catalog "pieces" #())))
-(define composers (ref catalog "composers" '()))
-(define collections (vector->list (ref catalog "collections" #())))
+(define pieces (ref catalog 'pieces '()))
+(define composers (ref catalog 'composers '()))
+(define collections (ref catalog 'collections '()))
 
 ;;; Addresses
 
@@ -62,14 +60,14 @@
                text)
    #\-))
 
-(define (piece-url piece) (url "piece" (ref piece "path") ""))
+(define (piece-url piece) (url "piece" (ref piece 'path) ""))
 (define (composer-url key) (url "composer" key ""))
 (define (instrument-url name) (url "instrument" (slugify name) ""))
 (define (style-url name) (url "style" (slugify name) ""))
 (define (collection-url key) (url "collection" key ""))
 
 (define (file-url piece kind)
-  (string-append ftp-url "/" (ref piece "path") "/" (ref (ref piece "files") kind)))
+  (string-append ftp-url "/" (ref piece 'path) "/" (ref (ref piece 'files) kind)))
 
 ;;; Layout
 
@@ -117,10 +115,10 @@
       (format #f "~,1f MB" (/ bytes 1000000.0))))
 
 (define download-labels
-  '(("a4" . "PDF, A4")
-    ("letter" . "PDF, US letter")
-    ("midi" . "MIDI")
-    ("source" . "LilyPond source")))
+  '((a4 . "PDF, A4")
+    (letter . "PDF, US letter")
+    (midi . "MIDI")
+    (source . "LilyPond source")))
 
 (define license-names
   '(("CC0-1.0" . "Public domain (CC0 1.0)")
@@ -131,11 +129,11 @@
   (or (assoc-ref license-names id) id))
 
 (define (piece-link piece)
-  `(li (a (@ (href ,(piece-url piece))) ,(ref piece "title"))
-       ,@(let ((opus (ref piece "opus"))) (if opus `(", " ,opus) '()))
+  `(li (a (@ (href ,(piece-url piece))) ,(ref piece 'title))
+       ,@(let ((opus (ref piece 'opus))) (if opus `(", " ,opus) '()))
        (span (@ (class "meta"))
-             " " ,(composer-name (ref piece "composer"))
-             ", " ,(ref piece "instrument" ""))))
+             " " ,(composer-name (ref piece 'composer))
+             ", " ,(ref piece 'instrument ""))))
 
 (define (detail label value)
   (if (and value (not (equal? value "")))
@@ -143,38 +141,38 @@
       '()))
 
 (define (piece-page piece)
-  (let* ((title (ref piece "title" (ref piece "name")))
-         (files (ref piece "files" '()))
-         (sizes (ref piece "sizes" '()))
-         (lilypond (ref piece "lilypond" '())))
-    (page (string-append "piece/" (ref piece "path") "/index.html") title
+  (let* ((title (ref piece 'title (ref piece 'name)))
+         (files (ref piece 'files '()))
+         (sizes (ref piece 'sizes '()))
+         (lilypond (ref piece 'lilypond '())))
+    (page (string-append "piece/" (ref piece 'path) "/index.html") title
           `((article
              (@ (data-pagefind-body ""))
              (h1 (@ (data-pagefind-meta "title")) ,title)
-             ,@(let ((subtitle (ref piece "subtitle")))
+             ,@(let ((subtitle (ref piece 'subtitle)))
                  (if subtitle `((p (@ (class "subtitle")) ,subtitle)) '()))
              (p (@ (class "by"))
-                (a (@ (href ,(composer-url (ref piece "composer")))
+                (a (@ (href ,(composer-url (ref piece 'composer)))
                       (data-pagefind-filter "composer"))
-                   ,(composer-name (ref piece "composer"))))
-             ,@(if (assoc-ref files "preview")
-                   `((img (@ (class "preview") (src ,(file-url piece "preview"))
+                   ,(composer-name (ref piece 'composer))))
+             ,@(if (ref files 'preview)
+                   `((img (@ (class "preview") (src ,(file-url piece 'preview))
                              (alt ,(string-append "First system of " title)))))
                    '())
              (h2 "Download")
              (ul (@ (class "downloads"))
                  ,@(filter-map
                     (lambda (kind)
-                      (and (assoc-ref files (car kind))
+                      (and (ref files (car kind))
                            `(li (a (@ (href ,(file-url piece (car kind)))) ,(cdr kind))
                                 (span (@ (class "meta"))
-                                      " " ,(ref (ref piece "files") (car kind))
-                                      ", " ,(size-text (assoc-ref sizes (car kind)))))))
+                                      " " ,(ref (ref piece 'files) (car kind))
+                                      ", " ,(size-text (ref sizes (car kind)))))))
                     download-labels))
              (h2 "Details")
-             (dl ,@(detail "Opus" (ref piece "opus"))
-                 ,@(detail "Lyricist" (ref piece "lyricist"))
-                 ,@(detail "Arranger" (ref piece "arranger"))
+             (dl ,@(detail "Opus" (ref piece 'opus))
+                 ,@(detail "Lyricist" (ref piece 'lyricist))
+                 ,@(detail "Arranger" (ref piece 'arranger))
                  (dt "Instrument")
                  (dd ,@(append-map
                         (lambda (name)
@@ -182,29 +180,29 @@
                                   (data-pagefind-filter "instrument"))
                                ,name)
                             " "))
-                        (vector->list (ref piece "instruments" #()))))
-                 ,@(let ((style (ref piece "style")))
+                        (ref piece 'instruments '())))
+                 ,@(let ((style (ref piece 'style)))
                      (if style
                          `((dt "Style")
                            (dd (a (@ (href ,(style-url style))
                                      (data-pagefind-filter "style"))
                                   ,style)))
                          '()))
-                 ,@(detail "Date of composition" (ref piece "date"))
-                 ,@(detail "Source" (ref piece "source"))
-                 ,@(detail "License" (license-name (ref piece "license" "")))
-                 ,@(detail "Typeset by" (ref piece "maintainer"))
-                 ,@(detail "Published" (ref piece "published"))
-                 ,@(detail "Mutopia ID" (and (ref piece "id")
-                                             (number->string (ref piece "id"))))
+                 ,@(detail "Date of composition" (ref piece 'date))
+                 ,@(detail "Source" (ref piece 'source))
+                 ,@(detail "License" (license-name (ref piece 'license "")))
+                 ,@(detail "Typeset by" (ref piece 'maintainer))
+                 ,@(detail "Published" (ref piece 'published))
+                 ,@(detail "Mutopia ID" (and (ref piece 'id)
+                                             (number->string (ref piece 'id))))
                  ,@(detail "LilyPond"
                            (string-append
-                            (ref lilypond "engraved" "")
-                            (if (ref lilypond "converted")
+                            (ref lilypond 'engraved "")
+                            (if (ref lilypond 'converted)
                                 (string-append ", converted from "
-                                               (ref lilypond "declared" ""))
+                                               (ref lilypond 'declared ""))
                                 "")))
-                 ,@(let ((keys (vector->list (ref piece "collections" #()))))
+                 ,@(let ((keys (ref piece 'collections '())))
                      (if (null? keys)
                          '()
                          `((dt "Collection")
@@ -212,7 +210,7 @@
                                         `(a (@ (href ,(collection-url key)))
                                             ,(collection-title key)))
                                       keys)))))
-                 ,@(detail "More information" (ref piece "moreInfo"))))))))
+                 ,@(detail "More information" (ref piece 'more-info))))))))
 
 (define (piece-pages site posts)
   (map piece-page pieces))
@@ -254,13 +252,13 @@
                groups))))
 
 (define (collection-title key)
-  (or (any (lambda (c) (and (equal? (ref c "key") key) (ref c "title")))
+  (or (any (lambda (c) (and (equal? (ref c 'key) key) (ref c 'title)))
            collections)
       key))
 
 (define (newest n)
-  (let ((dated (filter (cut ref <> "id") pieces)))
-    (take (sort dated (lambda (a b) (> (ref a "id") (ref b "id"))))
+  (let ((dated (filter (cut ref <> 'id) pieces)))
+    (take (sort dated (lambda (a b) (> (ref a 'id) (ref b 'id))))
           (min n (length dated)))))
 
 (define (home-pages site posts)
@@ -293,15 +291,15 @@
 (define (feed site posts)
   (define (absolute path) (string-append site-url path))
   (define (entry piece)
-    `(entry (title ,(ref piece "title"))
+    `(entry (title ,(ref piece 'title))
             (id ,(absolute (piece-url piece)))
             (link (@ (href ,(absolute (piece-url piece)))))
-            (updated ,(string-append (ref piece "published") "T00:00:00Z"))
-            (author (name ,(ref piece "maintainer" "Mutopia Project")))
-            (summary ,(string-append (ref piece "title") " by "
-                                     (composer-name (ref piece "composer"))
-                                     ", for " (ref piece "instrument" "")))))
-  (let ((latest (filter (cut ref <> "published") (newest 25))))
+            (updated ,(string-append (ref piece 'published) "T00:00:00Z"))
+            (author (name ,(ref piece 'maintainer "Mutopia Project")))
+            (summary ,(string-append (ref piece 'title) " by "
+                                     (composer-name (ref piece 'composer))
+                                     ", for " (ref piece 'instrument "")))))
+  (let ((latest (filter (cut ref <> 'published) (newest 25))))
     (list (serialized-artifact
            "feed.xml"
            `(*TOP* (*PI* xml "version=\"1.0\" encoding=\"utf-8\"")
@@ -312,7 +310,7 @@
                          (link (@ (href ,(absolute site-path))))
                          (updated ,(if (null? latest)
                                        "1970-01-01T00:00:00Z"
-                                       (string-append (ref (car latest) "published")
+                                       (string-append (ref (car latest) 'published)
                                                       "T00:00:00Z")))
                          ,@(map entry latest)))
            (lambda (sxml port) (sxml->xml sxml port))))))
@@ -329,16 +327,16 @@
             home-pages
             feed
             (index-pages "composer" "Composers"
-                         (group-by (lambda (p) (list (ref p "composer"))))
+                         (group-by (lambda (p) (list (ref p 'composer))))
                          composer-name composer-url)
             (index-pages "instrument" "Instruments"
-                         (group-by (lambda (p) (vector->list (ref p "instruments" #()))))
+                         (group-by (lambda (p) (ref p 'instruments '())))
                          identity instrument-url)
             (index-pages "style" "Styles"
-                         (group-by (lambda (p) (let ((s (ref p "style"))) (if s (list s) '()))))
+                         (group-by (lambda (p) (let ((s (ref p 'style))) (if s (list s) '()))))
                          identity style-url)
             (index-pages "collection" "Collections"
-                         (group-by (lambda (p) (vector->list (ref p "collections" #()))))
+                         (group-by (lambda (p) (ref p 'collections '())))
                          collection-title collection-url)
             (static-directory "site/static/css" "css")
             (static-directory "site/static/js" "js")))
