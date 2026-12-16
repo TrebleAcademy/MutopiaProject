@@ -28,12 +28,30 @@ body {
   font: 14px/1.43 "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
+/* Headings in a book face, as on an engraved title page, with a rule
+   under each section */
+h1,
+h2,
+.brand {
+  font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-weight: normal;
+}
+
+h1 {
+  margin: 0.4em 0;
+}
+
+h2 {
+  margin: 1em 0 0.4em;
+  border-bottom: 1px solid var(--border);
+}
+
 a {
   color: var(--fg-link);
 }
 
 header.site {
-  padding: 0.8em 1em;
+  padding: 0.5em 1em;
   background: var(--bg-dim);
   border-bottom: 1px solid var(--border);
 }
@@ -45,7 +63,11 @@ header.site a {
 }
 
 header.site .brand {
-  font-weight: bold;
+  font-size: 1.5em;
+}
+
+header.site nav {
+  display: inline;
 }
 
 #theme {
@@ -71,8 +93,20 @@ footer.site {
   color: var(--fg-dim);
 }
 
+/* Details as a table, each term beside its description */
+dl {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: 0 1em;
+  align-items: baseline;
+}
+
 dt {
   font-weight: bold;
+}
+
+dd {
+  margin: 0;
 }
 
 img.preview {
@@ -86,7 +120,7 @@ ul.index {
 }
 
 /* Search page: the current category in bold, a filter on each line on
-   narrow screens, and the results spaced apart */
+   narrow screens, the results spaced apart, and the words found in bold */
 .categories a[aria-current] {
   color: inherit;
   font-weight: bold;
@@ -104,4 +138,10 @@ ul.index {
 
 ol.results li {
   margin-bottom: 0.8em;
+}
+
+mark {
+  color: inherit;
+  background: none;
+  font-weight: bold;
 }

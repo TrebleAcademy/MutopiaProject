@@ -166,7 +166,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
     if (category === "piece" && data.excerpt) {
       // Pagefind escapes the text of the excerpt and marks the words found
-      const excerpt = element("div", "", { className: "excerpt" });
+      const excerpt = element("div", "", { className: "meta" });
       excerpt.innerHTML = data.excerpt;
       item.append(excerpt);
     }
