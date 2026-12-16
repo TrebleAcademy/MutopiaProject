@@ -67,7 +67,6 @@
     \paper { bookTitleMarkup = "" } \score {
       \keepWithTag #'part \new Staff << \timpanimL \conductormL >>
       \header { piece = \markup\huge"Movement II" }
-      \layout { system-count = 5 }
     }
   } %}
   \bookpart {
@@ -108,7 +107,6 @@
       \keepWithTag #'part \new Staff \with { instrumentName = #"Cymbal" }
       << \cymbalmF \conductormF >>
       \header {piece = \markup\huge"Movement IV"}
-      \layout { system-count = 4 }
     }
   } %}
 }

@@ -135,7 +135,6 @@
           \large{ "  (Movement I starts on page" \page-ref #'mA "0" "?" ".)" }
         }
       }
-      \layout { system-count = 5 }
     }
   } %}
   %%{S
@@ -175,7 +174,6 @@
           \large{ "  (Movement I starts on page" \page-ref #'mA "0" "?" ".)" }
         }
       }
-      \layout { system-count = 5 }
     }
   } %}
   %%{S
@@ -215,7 +213,6 @@
           \large{ "  (Movement I starts on page" \page-ref #'mA "0" "?" ".)" }
         }
       }
-      \layout { system-count = 5 }
     }
   } %}
   %%{S
@@ -255,7 +252,6 @@
           \large{ "  (Movement I starts on page" \page-ref #'mA "0" "?" ".)" }
         }
       }
-      \layout { system-count = 5 }
     }
   } %}
   %%{S
@@ -297,7 +293,6 @@
     \paper { bookTitleMarkup = "" } \score {
       \keepWithTag #'part \new Staff << \tromboneImL \conductormL >>
       \header { piece = \markup\huge"Movement II" }
-      \layout { system-count = 5 }
     } \markup\huge{"Movement III Tacet"}
   } %}
   %%{F
@@ -343,7 +338,6 @@
           \large{ "  (Movement I starts on page" \page-ref #'mA "0" "?" ".)" }
         }
       }
-      \layout { system-count = 5 }
     } \markup\huge{"Movement III Tacet"}
   } %}
 %%%{F
