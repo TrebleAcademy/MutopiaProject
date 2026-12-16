@@ -3,10 +3,11 @@
 # The catalog in $(BUILD)/catalog.scm, which Guile writes with
 # site/catalog.scm, joins the metadata of the pieces with the composers,
 # the typesetters, and the collections in catalog/, and gives each
-# composer the name that the website shows.  Haunt reads the catalog with site/haunt.scm and
-# writes the pages into $(BUILD)/site, which replaces everything in
-# $(DIST) but ftp/.  Pagefind then indexes the piece pages for the search
-# page.
+# composer the name that the website shows.  Haunt reads the catalog with
+# site/haunt.scm and writes the pages into $(BUILD)/site, which replaces
+# everything in $(DIST) but ftp/.  Pagefind then indexes the pages of the
+# pieces and of the groups of pieces, such as each composer, for the
+# search page.
 
 CATALOG := $(BUILD)/catalog.scm
 COMPOSERS := catalog/schema.scm catalog/composers.scm
@@ -71,7 +72,7 @@ $(DIST)/index.html: $(CATALOG) $(SITE_SOURCES) $(MANUAL_HTML)
 	mkdir -p -- $(DIST)
 	find $(DIST) -mindepth 1 -maxdepth 1 ! -name ftp -exec rm -rf -- {} +
 	cp -r -- $(BUILD)/site/. $(DIST)/
-	pagefind --site $(DIST) --glob 'piece/**/*.html' --quiet
+	pagefind --site $(DIST) --glob '{piece,composer,instrument,style,collection,typesetter}/**/*.html' --quiet
 
 .PHONY: site
 site: $(DIST)/index.html ## Build the website into $(DIST)

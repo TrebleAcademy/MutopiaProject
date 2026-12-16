@@ -85,10 +85,23 @@ ul.index {
   columns: 16em;
 }
 
-#search {
-  --pagefind-ui-primary: var(--fg-link);
-  --pagefind-ui-text: var(--fg-main);
-  --pagefind-ui-background: var(--bg-main);
-  --pagefind-ui-border: var(--border);
-  --pagefind-ui-tag: var(--bg-dim);
+/* Search page: the current category in bold, a filter on each line on
+   narrow screens, and the results spaced apart */
+.categories a[aria-current] {
+  color: inherit;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.filters label {
+  display: inline-block;
+  margin-right: 1em;
+}
+
+.filters select {
+  max-width: 20em;
+}
+
+ol.results li {
+  margin-bottom: 0.8em;
 }

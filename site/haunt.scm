@@ -68,6 +68,27 @@
 (define (collection-url key) (url "collection" key ""))
 (define (typesetter-url key) (url "typesetter" key ""))
 
+;; Kinds of pages that the search page finds, each by the directory of its
+;; pages, which the filter category of Pagefind names
+(define categories
+  '(("piece" . "Pieces")
+    ("composer" . "Composers")
+    ("instrument" . "Instruments")
+    ("style" . "Styles")
+    ("collection" . "Collections")
+    ("typesetter" . "Typesetters")))
+
+;; Filters of the pieces on the search page, which the piece pages set
+(define piece-filters
+  '(("composer" . "Composer")
+    ("instrument" . "Instrument")
+    ("style" . "Style")
+    ("typesetter" . "Typesetter")))
+
+;; Element that puts the page in the category KEY of the search
+(define (search-category key)
+  `(span (@ (data-pagefind-filter ,(string-append "category:" key))) ""))
+
 (define (file-url piece kind)
   (string-append ftp-url "/" (ref piece 'path) "/" (ref (ref piece 'files) kind)))
 
@@ -153,9 +174,14 @@
       '()
       (cons (car items) (append-map (lambda (item) (list ", " item)) (cdr items)))))
 
+;; Term LABEL and its description CONTENT, with spaces around them so that
+;; the excerpts of the search do not run them together
+(define (row label . content)
+  `(" " (dt ,label) " " (dd ,@content)))
+
 (define (detail label value)
   (if (and value (not (equal? value "")))
-      `((dt ,label) (dd ,value))
+      (row label value)
       '()))
 
 (define (piece-page piece)
@@ -166,6 +192,7 @@
     (page (string-append "piece/" (ref piece 'path) "/index.html") title
           `((article
              (@ (data-pagefind-body ""))
+             ,(search-category "piece")
              (h1 (@ (data-pagefind-meta "title")) ,title)
              ,@(let ((subtitle (ref piece 'subtitle)))
                  (if subtitle `((p (@ (class "subtitle")) ,subtitle)) '()))
@@ -177,8 +204,8 @@
                    `((img (@ (class "preview") (src ,(file-url piece 'preview))
                              (alt ,(string-append "First system of " title)))))
                    '())
-             (h2 "Download")
-             (ul (@ (class "downloads"))
+             (h2 (@ (data-pagefind-ignore "")) "Download")
+             (ul (@ (class "downloads") (data-pagefind-ignore ""))
                  ,@(filter-map
                     (lambda (kind)
                       (and (ref files (car kind))
@@ -187,24 +214,23 @@
                                       " " ,(ref (ref piece 'files) (car kind))
                                       ", " ,(size-text (ref sizes (car kind)))))))
                     download-labels))
-             (h2 "Details")
+             (h2 (@ (data-pagefind-ignore "")) "Details")
              (dl ,@(detail "Opus" (ref piece 'opus))
                  ,@(detail "Lyricist" (ref piece 'lyricist))
                  ,@(detail "Arranger" (ref piece 'arranger))
-                 (dt "Instrument")
-                 (dd ,@(append-map
-                        (lambda (name)
-                          `((a (@ (href ,(instrument-url name))
-                                  (data-pagefind-filter "instrument"))
-                               ,name)
-                            " "))
-                        (ref piece 'instruments '())))
+                 ,@(apply row "Instrument"
+                          (append-map
+                           (lambda (name)
+                             `((a (@ (href ,(instrument-url name))
+                                     (data-pagefind-filter "instrument"))
+                                  ,name)
+                               " "))
+                           (ref piece 'instruments '())))
                  ,@(let ((style (ref piece 'style)))
                      (if style
-                         `((dt "Style")
-                           (dd (a (@ (href ,(style-url style))
-                                     (data-pagefind-filter "style"))
-                                  ,style)))
+                         (row "Style" `(a (@ (href ,(style-url style))
+                                             (data-pagefind-filter "style"))
+                                          ,style))
                          '()))
                  ,@(detail "Date of composition" (ref piece 'date))
                  ,@(detail "Source" (ref piece 'source))
@@ -218,7 +244,7 @@
                                  (ref piece 'other-typesetters '()))))
                      (if (null? names)
                          '()
-                         `((dt "Typeset by") (dd ,@(comma-separated names)))))
+                         (apply row "Typeset by" (comma-separated names))))
                  ,@(detail "Published" (ref piece 'published))
                  ,@(detail "Mutopia ID" (and (ref piece 'id)
                                              (number->string (ref piece 'id))))
@@ -232,8 +258,9 @@
                  ,@(let ((keys (ref piece 'collections '())))
                      (if (null? keys)
                          '()
-                         `((dt "Collection")
-                           (dd ,@(map (lambda (key)
+                         (apply row "Collection"
+                                (comma-separated
+                                 (map (lambda (key)
                                         `(a (@ (href ,(collection-url key)))
                                             ,(collection-title key)))
                                       keys)))))
@@ -257,7 +284,9 @@
     (sort (hash-map->list cons table)
           (lambda (a b) (string-ci<? (car a) (car b))))))
 
-;; Builder of an index of the groups and of one page per group
+;; Builder of an index of the groups and of one page per group.  The search
+;; finds a group by its heading and INTRO, in the category DIR, and shows
+;; and sorts the groups by the number of their pieces.
 (define* (index-pages dir heading groups label group-url
                       #:key (intro (const '())))
   (lambda (site posts)
@@ -275,8 +304,15 @@
                                                  (string-length site-path))
                                       "index.html")
                        (label (car group))
-                       `((h1 ,(label (car group)))
-                         ,@(intro (car group))
+                       `((div (@ (data-pagefind-body ""))
+                              ,(search-category dir)
+                              ,(let ((count (format #f "pieces:~d"
+                                                    (length (cdr group)))))
+                                 `(span (@ (data-pagefind-meta ,count)
+                                           (data-pagefind-sort ,count))
+                                        ""))
+                              (h1 ,(label (car group)))
+                              ,@(intro (car group)))
                          (ul (@ (class "pieces")) ,@(map piece-link (cdr group))))))
                groups))))
 
@@ -308,11 +344,43 @@
    (page "latest/index.html" "Latest additions"
          `((h1 "Latest additions")
            (ul (@ (class "pieces")) ,@(map piece-link (newest 50)))))
+   ;; Search form, which js/search.js fills in from the index of Pagefind:
+   ;; a link to each category with the number of its results, and the
+   ;; filters of the pieces
    (page "search/index.html" "Search"
          `((h1 "Search")
-           (link (@ (rel "stylesheet") (href ,(url "pagefind/pagefind-ui.css"))))
-           (div (@ (id "search")))
-           (script (@ (src ,(url "pagefind/pagefind-ui.js"))) "")
+           (form (@ (id "search-form") (action ,(url "search/")) (role "search")
+                    (data-pagefind ,(url "pagefind/pagefind.js")))
+                 (p (label (@ (for "q")) "Search for ")
+                    (input (@ (id "q") (name "q") (type "search")))
+                    " " (button "Search"))
+                 (input (@ (type "hidden") (name "type") (value "piece")))
+                 (p (@ (id "search-categories") (class "categories") (hidden ""))
+                    "Search in: "
+                    ,@(append-map (lambda (category)
+                                    `((a (@ (href ,(url "search/"))
+                                            (data-category ,(car category)))
+                                         ,(cdr category))
+                                      " "))
+                                  categories))
+                 (p (@ (id "search-filters") (class "filters") (hidden ""))
+                    ,@(append-map (lambda (filter)
+                                    `((label ,(cdr filter) " "
+                                             (select (@ (name ,(car filter)))
+                                                     (option (@ (value "")) "Any")))
+                                      " "))
+                                  piece-filters)))
+           (p (@ (id "search-status") (role "status")) "")
+           (ol (@ (id "search-results") (class "results")) "")
+           (p (@ (id "search-pages")) "")
+           (noscript
+            (p "The search needs JavaScript.  The pages of the "
+               (a (@ (href ,(url "composer/"))) "composers") ", "
+               (a (@ (href ,(url "instrument/"))) "instruments") ", "
+               (a (@ (href ,(url "style/"))) "styles") ", "
+               (a (@ (href ,(url "collection/"))) "collections") ", and "
+               (a (@ (href ,(url "typesetter/"))) "typesetters")
+               " list every piece."))
            (script (@ (src ,(url "js/search.js"))) "")))))
 
 ;;; Feed

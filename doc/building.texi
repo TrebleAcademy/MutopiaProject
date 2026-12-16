@@ -111,6 +111,13 @@ indexes it for search with @uref{https://pagefind.app/, Pagefind}.
 and @samp{make install prefix=@var{dir}} copies it into @var{dir}.
 @samp{make help} lists the targets and variables.
 
+The search page finds pieces, composers, instruments, styles,
+collections, or typesetters, with a link to each of these categories
+that gives the number of its results.  It filters the pieces by
+composer, instrument, style, and typesetter, and lists the other
+categories by their number of pieces.  The address of the page holds the
+search, as in @samp{search/?q=bach&type=composer}.
+
 The website includes this manual as one HTML page at @file{manual/},
 which @file{doc/Makefile} builds (@pxref{Manual}).
 
